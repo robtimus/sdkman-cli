@@ -70,7 +70,11 @@ function __sdkman_install_candidate_version() {
 	mkdir -p "${SDKMAN_CANDIDATES_DIR}/${candidate}"
 
 	rm -rf "${SDKMAN_DIR}/tmp/out"
-	unzip -oq "${SDKMAN_DIR}/tmp/${candidate}-${version}.zip" -d "${SDKMAN_DIR}/tmp/out"
+	if which unzip >/dev/null 2>&1; then
+		unzip -oq "${SDKMAN_DIR}/tmp/${candidate}-${version}.zip" -d "${SDKMAN_DIR}/tmp/out"
+	else
+		7z -aoa -bsp0 -bso0 x "${SDKMAN_DIR}/tmp/${candidate}-${version}.zip" "-o${SDKMAN_DIR}/tmp/out"
+	fi
 	mv -f "$SDKMAN_DIR"/tmp/out/* "${SDKMAN_CANDIDATES_DIR}/${candidate}/${version}"
 	__sdkman_echo_green "Done installing!"
 	echo ""
@@ -162,7 +166,11 @@ function __sdkman_validate_zip() {
 	local zip_archive zip_ok
 
 	zip_archive="$1"
-	zip_ok=$(unzip -t "$zip_archive" | grep 'No errors detected in compressed data')
+	if which unzip >/dev/null 2>&1; then
+		zip_ok=$(unzip -t "$zip_archive" | grep 'No errors detected in compressed data')
+	else
+		zip_ok=$(7z t "$zip_archive" | grep 'Everything is Ok')
+	fi
 	if [ -z "$zip_ok" ]; then
 		rm -f "$zip_archive"
 		echo ""
